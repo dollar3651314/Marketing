@@ -25,8 +25,8 @@ describe('1. 课程结构', () => {
     expect(课表.map((c) => c.号)).toEqual([1, 2, 3, 4, 5, 6]);
     for (const c of 课表) expect([c.号, !!c.名 && !!c.一句话]).toEqual([c.号, true]);
   });
-  it('第 1 课已讲，2～6 标着没讲（不假装讲过）', () => {
-    expect(课表.filter((c) => c.讲过).map((c) => c.号)).toEqual([1]);
+  it('第 1、2 课已讲，3～6 标着没讲（不假装讲过）', () => {
+    expect(课表.filter((c) => c.讲过).map((c) => c.号)).toEqual([1, 2]);
   });
   it('每一段的型都在九种里', () => {
     for (const b of 全部段) expect([b.型, 合法型.includes(b.型)]).toEqual([b.型, true]);
@@ -79,14 +79,28 @@ describe('2. 课堂实录：他问的、他答的、我批的，一样都不能�
     expect(批).toContain('强平是在跌到 −1 之前砍');
     expect(批).toContain('资金不隔离');
   });
-  it('**还欠的东西单独列着**，不混在正文里；三条都有建议了，状态是"等 Amos 拍板"', () => {
+  it('**三条已经拍板了**，而且写明每条定的是什么（2026-12-08）', () => {
+    const 定 = 一课.find((b) => (b.标题 ?? '').includes('第 1 课定下来的三条'));
+    expect(定, '要有一段把拍板结果列出来').toBeTruthy();
+    const 行 = 定!.表!.行;
+    expect(行.map((r) => r[0])).toEqual(['**k**', '**跳空穿仓**', '**N**']);
+    expect(行[0][1]).toContain('10～15%');
+    expect(行[1][1]).toContain('实务不追');          // 他选的是 B
+    expect(行[2][1]).toContain('2 个月');
+  });
+  it('**还欠的东西单独列着**，不混在正文里；没因为拍了板就把未知抹掉（底线 3）', () => {
     const 待 = 一课.filter((b) => b.型 === '待');
-    expect(待.length).toBe(1);
+    expect(待.length).toBe(2);   // 辖区不清楚 + 还欠的三样
     const t = JSON.stringify(待);
-    for (const x of ['k 取多少', '跳空穿仓怎么处理', 'N 取几个月']) expect([x, t.includes(x)]).toEqual([x, true]);
-    expect(t).toContain('等 Amos 拍板');
-    // **仍未查到的要照实说**，不许因为给了建议就把它抹掉（底线 3）
-    expect(t).toContain('仍未查到');
+    for (const x of ['公司自有资金', '客户辖区分布', '极端单日波幅']) expect([x, t.includes(x)]).toEqual([x, true]);
+    expect(t).toContain('没人查过');
+  });
+  it('**他说的和我建议的不一样时，停下来问过**（没有替他猜）', () => {
+    const 批 = 一课.find((b) => (b.标题 ?? '').includes('他说的和我建议的是反的'));
+    expect(批, '要留着当时那次确认的记录').toBeTruthy();
+    const t = (批!.文 ?? []).join('');
+    expect(t).toContain('不能替他猜');
+    expect(t).toContain('他选 B');
   });
   it('三个数的建议都标着**推断**，没有一个冒充行业标准（底线 3）', () => {
     // 直接断言对象，不在 JSON.stringify 的结果里捞 —— 直引号会被转义成 \" 找不到
@@ -173,7 +187,8 @@ describe('4. 走得到（上一批栽过：上线了但没有链接）', () => {
   it('子菜单每课一项，没讲的标出来', () => {
     expect(风控课子菜单.length).toBe(课表.length);
     expect(风控课子菜单[0]).toMatchObject({ 路径: '#/risk/1', id: 'rk-1', 讲过: true });
-    expect(风控课子菜单[1].讲过).toBe(false);
+    expect(风控课子菜单[1]).toMatchObject({ 路径: '#/risk/2', id: 'rk-2', 讲过: true });
+    expect(风控课子菜单[2].讲过).toBe(false);
     expect(ADMIN).toContain('id="sub-risk"');
   });
   it('整页挂上了，而且会跟着 page 显示 / 隐藏', () => {
@@ -202,5 +217,59 @@ describe('5. 课程说明：写明这门课怎么用', () => {
     expect(t).toContain('我讲');
     expect(t).toContain('我批');
     expect(t).toContain('岗位/风控/做法');
+  });
+});
+
+describe('6. 第 2 课：限额体系（2026-12-08 讲）', () => {
+  const 二课 = 课表[1].段;
+
+  it('四个维度那张表写明了第 4 个他没有', () => {
+    const 维 = 二课.find((b) => (b.标题 ?? '').includes('四个维度'));
+    expect(维).toBeTruthy();
+    const 行 = 维!.表!.行;
+    expect(行.length).toBe(4);
+    expect(行[3][1]).toContain('方向集中');
+    expect(行[3][3]).toContain('都不做');          // R-03/04/05
+    for (const i of [0, 1, 2]) expect([i, 行[i][3].startsWith('✅')]).toEqual([i, true]);
+  });
+
+  it('**倒推五步**在，而且第 ① 步接的是第 1 课定的 k', () => {
+    const 倒 = 二课.find((b) => (b.标题 ?? '').includes('倒过来'));
+    expect(倒?.码?.join('\n')).toContain('自有资金 × k%');
+    expect(倒?.码?.join('\n')).toContain('① ÷ ②');
+    expect((倒!.文 ?? []).join('')).toContain('说不出凭什么');
+  });
+
+  it('案例六算到底：从 100 万一路推到单户 288 万', () => {
+    const 例 = 二课.find((b) => (b.标题 ?? '').includes('案例六'));
+    const 码 = 例!.码!.join('\n');
+    for (const x of ['100 万 × 12% = 12 万', '12 万 ÷ 3% = 400 万', '平台总上限 ≈ 1440 万', '1440 万 ÷ 5 = 288 万'])
+      expect([x, 码.includes(x)]).toEqual([x, true]);
+    // **数字是假的要说出来**，不能让他以为这是他的真数（底线 3）
+    expect(例!.标题).toContain('数字是假的');
+  });
+
+  it('限额表最后一列是「凭什么是这个数」，而且点明空着就不算限额', () => {
+    const 表 = 二课.find((b) => (b.标题 ?? '').includes('最后一列'));
+    expect(表!.表!.表头[2]).toContain('凭什么是这个数');
+    const t = (表!.文 ?? []).join('');
+    expect(t).toContain('就不算限额，算拍脑袋');
+    expect(t).toContain('director 填最后一列');
+  });
+
+  it('破限三档写死了谁批，红档只有 Amos', () => {
+    const 档 = 二课.find((b) => (b.标题 ?? '').includes('三档'));
+    const 行 = 档!.表!.行;
+    expect(行.length).toBe(3);
+    expect(行[2][2]).toContain('只有 Amos');
+    const 钉 = 二课.find((b) => b.型 === '钉' && (b.标题 ?? '').includes('谁能批'));
+    expect((钉!.文 ?? []).join('')).toContain('规矩防的是你自己');
+  });
+
+  it('有考题，有还欠的数（给了自有资金就能填真表）', () => {
+    expect(二课.some((b) => b.型 === '考')).toBe(true);
+    const 待 = 二课.find((b) => b.型 === '待');
+    expect(JSON.stringify(待)).toContain('公司自有资金');
+    expect((待!.文 ?? []).join('')).toContain('不是举例的 100 万');
   });
 });
