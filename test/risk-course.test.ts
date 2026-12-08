@@ -79,11 +79,45 @@ describe('2. 课堂实录：他问的、他答的、我批的，一样都不能�
     expect(批).toContain('强平是在跌到 −1 之前砍');
     expect(批).toContain('资金不隔离');
   });
-  it('**还欠的东西单独列着**，不混在正文里', () => {
+  it('**还欠的东西单独列着**，不混在正文里；三条都有建议了，状态是"等 Amos 拍板"', () => {
     const 待 = 一课.filter((b) => b.型 === '待');
     expect(待.length).toBe(1);
     const t = JSON.stringify(待);
-    for (const x of ['k 是多少', '跳空穿仓之后怎么处理', 'N 取几个月']) expect([x, t.includes(x)]).toEqual([x, true]);
+    for (const x of ['k 取多少', '跳空穿仓怎么处理', 'N 取几个月']) expect([x, t.includes(x)]).toEqual([x, true]);
+    expect(t).toContain('等 Amos 拍板');
+    // **仍未查到的要照实说**，不许因为给了建议就把它抹掉（底线 3）
+    expect(t).toContain('仍未查到');
+  });
+  it('三个数的建议都标着**推断**，没有一个冒充行业标准（底线 3）', () => {
+    // 直接断言对象，不在 JSON.stringify 的结果里捞 —— 直引号会被转义成 \" 找不到
+    const 没标准 = 一课.find((b) => (b.标题 ?? '').includes('没有') && (b.标题 ?? '').includes('行业标准值'));
+    expect(没标准, '要有一段开门见山说这三个数没有行业标准值').toBeTruthy();
+    const 三条 = 一课.find((b) => b.标题 === '三条一起看');
+    expect(三条?.表?.行.map((r) => r[2])).toEqual([
+      '**推断**，不是行业标准',
+      '**事前是推断，事后有 2015 年的真实证据**',
+      '**推断**',
+    ]);
+    expect((三条?.文 ?? []).join('')).toContain('不会把自己推的数说成「行业标准」');
+  });
+  it('2015 年瑞郎那段是**证实**，而且带了出处链接（底线 3：列出打开过的链接）', () => {
+    const 例 = 一课.filter((b) => b.型 === '例');
+    const 瑞郎 = 例.find((b) => (b.标题 ?? '').includes('瑞士央行'));
+    expect(瑞郎).toBeTruthy();
+    expect(瑞郎!.标题).toContain('证实');
+    expect(瑞郎!.链?.length).toBeGreaterThanOrEqual(3);
+    for (const x of 瑞郎!.链!) expect([x.名, /^https:\/\//.test(x.址)]).toEqual([x.名, true]);
+    const t = JSON.stringify(瑞郎);
+    expect(t).toContain('2.25 亿美元');
+    expect(t).toContain('Alpari UK');
+    expect(t).toContain('Oanda');
+  });
+  it('ESMA / FCA 强制负余额保护那条也带链接', () => {
+    const 带链 = 一课.filter((b) => b.链?.length);
+    expect(带链.length).toBeGreaterThanOrEqual(2);
+    const t = JSON.stringify(带链);
+    expect(t).toContain('esma.europa.eu');
+    expect(t).toContain('fca.org.uk');
   });
   it('出处标了「证实 / 线索 / 推断」，不是光下结论（底线 3）', () => {
     for (const w of ['证实', '线索', '推断']) expect([w, 文本.includes(w)]).toEqual([w, true]);
@@ -111,6 +145,11 @@ describe('3. 页面：一句课程内容都不许自己写', () => {
   it('**一分钱都不花**：不发请求、不调 AI、不读库', () => {
     expect(RISK_JS).not.toMatch(/fetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|env\.AI|\bDB\b/);
     for (const w of ['@cf/', 'whisper', 'aura', 'gemini']) expect([w, RISK_JS.toLowerCase().includes(w)]).toEqual([w, false]);
+  });
+  it('出处链接画成列表，外站用 target=_blank + rel 防 opener', () => {
+    expect(RISK_JS).toContain("a.target='_blank'");
+    expect(RISK_JS).toContain("a.rel='noopener noreferrer'");
+    expect(RISK_CSS).toContain('.rk .rk-src');
   });
   it('一个 <input> 都没有（只读的东西）', () => {
     expect(RISK_MOD).not.toMatch(/<input|<textarea|contenteditable/i);
