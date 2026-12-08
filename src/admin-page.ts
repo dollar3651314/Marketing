@@ -4,6 +4,7 @@ import { VOICE_CSS, VOICE_JS } from './voice-page';
 import { PRON_CSS, PRON_JS, PRON_MOD } from './pron-page';
 import { S2_JS, S2_MOD } from './s2-page';
 import { FUNDS_CSS, FUNDS_JS, FUNDS_MOD } from './funds-page';
+import { RISK_CSS, RISK_JS, RISK_MOD, 风控课子菜单 } from './risk-course-page';
 import { EXTENSION_VERSION } from './extension-download';
 import { PWA_HEAD, PWA_JS } from './pwa';
 import { MAX_PROJECT_PAGES, PLATFORM_CONFIG, PROJECT_PAGES_FALLBACK, PROJECT_SITE } from './projects';
@@ -464,10 +465,10 @@ th{font-size:12px;color:var(--muted);font-weight:600}td.n{text-align:right}
 .plat details.recent>summary{border-top:1px solid var(--line)}
 @media (max-width:600px){.act-item{grid-template-columns:minmax(0,1fr)}.act-item .go{flex-direction:row;flex-wrap:wrap;align-items:flex-start}}
 /* 收编进来的工具的样式：素材生成器（选择器都带 .ag）、语音生成（都带 .tv）、语音对话实测（都带 .vc），不串到别的模块 */
-${ASSETS_CSS}${TTS_CSS}${VOICE_CSS}${PRON_CSS}${FUNDS_CSS}
+${ASSETS_CSS}${TTS_CSS}${VOICE_CSS}${PRON_CSS}${FUNDS_CSS}${RISK_CSS}
 </style></head><body>
 <div class="bars" id="bars"><header class="top" id="top"><span class="logo" aria-hidden="true"><i style="height:16px;background:#2DD4BF"></i><i style="height:10px;background:#FBBF24"></i></span><span class="brand">工作平台</span><b class="sr" id="title">工作台</b>
-  <nav class="nav1" id="nav1" aria-label="一级菜单" hidden><a href="#/work" data-p="work">工作台<span class="cnt" id="c-work" hidden></span></a><span class="sep" id="nav1-sep0" aria-hidden="true" hidden></span><span class="grp-l" id="nav1-grp" hidden>项目</span><span class="sep" id="nav1-sep" aria-hidden="true"></span><a href="#/tools" data-p="tools" id="nav1-tools">公共工具</a><a href="#/funds" data-f="funds" id="nav1-funds">基金观察</a></nav>
+  <nav class="nav1" id="nav1" aria-label="一级菜单" hidden><a href="#/work" data-p="work">工作台<span class="cnt" id="c-work" hidden></span></a><span class="sep" id="nav1-sep0" aria-hidden="true" hidden></span><span class="grp-l" id="nav1-grp" hidden>项目</span><span class="sep" id="nav1-sep" aria-hidden="true"></span><a href="#/tools" data-p="tools" id="nav1-tools">公共工具</a><a href="#/funds" data-f="funds" id="nav1-funds">基金观察</a><a href="#/risk" data-f="risk" id="nav1-risk">风控课</a></nav>
   <span class="sp"></span><button id="pwa-refresh" type="button" aria-label="刷新页面" hidden>刷新</button><button id="nav" hidden>用量和限额 →</button><button id="extnav" hidden>插件下载</button><details class="more-menu" id="more-menu" hidden><summary aria-label="更多：公司总览、登出">···</summary><span class="tacts" id="tacts"><button id="pwa-refresh-m" type="button" hidden>刷新</button><button id="conav" hidden>公司总览</button><button id="logout" hidden>登出</button></span></details></header>
 <div id="subs" hidden>
 <nav class="sub" id="sub-work" aria-label="工作台模块" hidden><div class="in">
@@ -485,7 +486,7 @@ ${ASSETS_CSS}${TTS_CSS}${VOICE_CSS}${PRON_CSS}${FUNDS_CSS}
   <a href="#/company/people" data-s="co-people">各岗位在做什么</a><a href="#/company/learn" data-s="co-learn">这周学到了什么</a><a href="#/company/health" data-s="co-health">做得怎么样</a>
 </div></nav>
 <!-- 基金观察第二版（Amos 11/10）：板块子菜单，顺序 = 页面顺序；点了定位到板块、滚动时当前板块高亮（同一套 subSpy），手机上横滑 -->
-<nav class="sub" id="sub-funds" aria-label="基金观察板块" hidden><div class="in">
+<nav class="sub" id="sub-risk" aria-label="风控课"><div class="in">\n  ${风控课子菜单.map((c) => `<a href="${c.路径}" data-s="${c.id}">${c.名}${c.讲过 ? '' : '（没讲）'}</a>`).join('')}\n</div></nav>\n<nav class="sub" id="sub-funds" aria-label="基金观察板块" hidden><div class="in">
   <a href="#/funds/sum" data-s="fu-sum" data-target="fu-sum">总结</a><a href="#/funds/mk" data-s="fu-mk" data-target="fu-mk">市场卡</a><a href="#/funds/sc" data-s="fu-sc" data-target="fu-sc">散点</a><a href="#/funds/rg" data-s="fu-rg" data-target="fu-rg">可能区间</a><a href="#/funds/yb" data-s="fu-yb" data-target="fu-yb">债券预期</a><a href="#/funds/va" data-s="fu-va" data-target="fu-va">估值</a><a href="#/funds/ls" data-s="fu-ls" data-target="fu-ls">逐只对比</a><a href="#/funds/note" data-s="fu-note" data-target="fu-note">说明</a>
 </div></nav>
 </div></div>
@@ -727,6 +728,8 @@ ${ASSETS_CSS}${TTS_CSS}${VOICE_CSS}${PRON_CSS}${FUNDS_CSS}
   </section>
   <!-- 基金观察（一级菜单「公共工具」右边一项，地址 #/funds；2026-11-10）：不占公共工具二级菜单的位子（T-4 上限 8 项已满）。结构、样式、脚本在 src/funds-page.ts -->
   ${FUNDS_MOD}
+  <!-- 风控课（一级菜单最右一项，地址 #/risk/<课号>；2026-12-08）：内容在 src/risk-course.ts，页面一句课程内容都不写 -->
+  ${RISK_MOD}
 </main>
 <!-- 工作台第一次读取中的占位骨架（批 A）：读到数据就藏起来、显示 #app -->
 <main class="boot" id="boot" aria-busy="true" hidden><div class="page plat" style="gap:var(--s6)">
@@ -752,12 +755,12 @@ $('login').addEventListener('submit',async(e)=>{e.preventDefault();const b=$('go
   try{await load();}catch(e){}if(!$('login').hidden)return;// 读清单时又要求重新登录：停在登录框
   if(!authed)showApp();route();});
 $('logout').addEventListener('click',async()=>{moreMenu(false);await call('/api/logout',{}).catch(()=>{});showLogin('已登出');});
-const TITLES={hook:'Webhook 开关',list:'跟帖评论清单',usage:'用量和限额',reply:'每天回帖上限',ext:'插件下载',assets:'素材生成器',tts:'语音生成',voice:'语音对话实测',company:'公司总览',work:'工作台',funds:'基金观察'};
+const TITLES={risk:'风控课',hook:'Webhook 开关',list:'跟帖评论清单',usage:'用量和限额',reply:'每天回帖上限',ext:'插件下载',assets:'素材生成器',tts:'语音生成',voice:'语音对话实测',company:'公司总览',work:'工作台',funds:'基金观察'};
 // 外框路由（工作平台批 1）：#/<页>/<模块>；页 = work / <项目> / tools / company；模块 id = 页的前缀 + 模块名（#/work/todo → w-todo）
 // 2026-11-02：项目不再写死。地址里第一段是项目名时，内部页名一律是 'project'（一套 DOM #v-project 轮流显示），当前项目记在 proj 里。
 let page='', proj='';
-const FIXED={work:'w-',tools:'t-',company:'',funds:'fu-'};
-const PFX={work:'w-',project:'f-',tools:'t-',company:'co-',funds:'fu-'}, TOOLV={queue:'list',usage:'usage',ext:'ext',reply:'reply',byproj:'usage',hook:'hook',assets:'assets',tts:'tts',voice:'voice'};
+const FIXED={work:'w-',tools:'t-',company:'',funds:'fu-',risk:'rk-'};
+const PFX={work:'w-',project:'f-',tools:'t-',company:'co-',funds:'fu-',risk:'rk-'}, TOOLV={queue:'list',usage:'usage',ext:'ext',reply:'reply',byproj:'usage',hook:'hook',assets:'assets',tts:'tts',voice:'voice'};
 // 有项目页的项目：先用兜底名单（src/projects.ts PROJECT_PAGES_FALLBACK），读到 /api/company 后由第三段脚本调 setProjects() 换成真的
 const PCFG=${JSON.stringify({ PROJECT_PAGES_FALLBACK, MAX_PROJECT_PAGES, PROJECT_SITE })};
 // 英语学习那两块（发音训练 #f-pron、句子训练 #f-s2）只挂在这个项目上；别的项目整块 hidden，子菜单那两项也 hidden
@@ -804,13 +807,14 @@ function route(){if(!authed)return;let h=hashOf();
   const ready=(typeof platformReady!=='function')||platformReady();
   // 批 A：工作台第一次读到数据之前显示占位骨架 #boot（在 #app 外面，#app 还是读到数据再显示，免得看到空模块）；项目页照旧
   $('app').hidden=(page==='work'||page==='project')&&!ready;$('boot').hidden=!(page==='work'&&!ready);
-  ['work','project','tools','company','funds'].forEach(x=>{$('v-'+x).hidden=x!==page;const sb=$('sub-'+x);if(sb)sb.hidden=x!==page;});
+  ['work','project','tools','company','funds','risk'].forEach(x=>{$('v-'+x).hidden=x!==page;const sb=$('sub-'+x);if(sb)sb.hidden=x!==page;});
   // 离开项目页：通知「发音训练」把摄像头和动画关掉（2026-11-11 审查 🔴1；2026-11-13 这一块从工作台挪到了 Practical 项目页）。
   // 只把 #v-project 藏起来是不够的——藏起来的 DOM 里摄像头照亮，手机指示灯不灭。换项目时在 setProject() 里也关一次。
   if(page!=='project'&&typeof window.pronStop==='function')window.pronStop();
   document.querySelectorAll('#nav1 a[data-p]').forEach(a=>{const on=a.dataset.p===page&&(!a.dataset.proj||a.dataset.proj===proj);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   // 基金观察：一级菜单上那一项用 data-f（不是 data-p：一级菜单的 data-p 只放 工作台 · 项目 · 公共工具 这三类页，e2e-platform 按 data-p 数）
   if(page==='funds')$('nav1-funds').setAttribute('aria-current','page');else $('nav1-funds').removeAttribute('aria-current');
+  if(page==='risk')$('nav1-risk').setAttribute('aria-current','page');else $('nav1-risk').removeAttribute('aria-current');
   inView($('nav1'),$('nav1').querySelector('a[aria-current="page"]'));
   document.querySelectorAll('nav.sub a[data-s]').forEach(a=>a.setAttribute('aria-current',String(a.dataset.s===mod)));subPin=null;
   const t=page==='project'?proj:(TITLES[view]||TITLES[page]);$('title').textContent=t;document.title=t+' · 工作平台';frameButtons();
@@ -821,6 +825,8 @@ function route(){if(!authed)return;let h=hashOf();
   if(page==='tools'&&view==='voice'){try{window.voiceOpen();}catch(e){}}
   // 每次从别的页进来都重新读（e2e Q）；在基金观察里点子菜单（#/funds/rg 之类）只滚动，不重读
   if(page==='funds'&&prev!=='funds'){try{window.fundsOpen();}catch(e){}}
+  // 风控课（#/risk/<课号>）：内容是打包进来的静态数据，画一次就行，不发请求
+  if(page==='risk'){try{window.riskShow&&window.riskShow(Number(mod&&mod.replace('rk-',''))||1);}catch(e){}}
   if(page==='company'){try{companyOpen(prev==='company');}catch(e){$('co-at').textContent='这一页出错了：'+e.message;}}
   // 批 2：在公共工具、公司总览刷新时，一级菜单上的待办数量也马上读出来（以前要切到工作台才有）
   if(page==='work'||page==='project'){try{platformOpen(page,mod);}catch(e){}}else{try{platformStop();platformPeek();}catch(e){}}
@@ -1685,5 +1691,6 @@ var platformReady=function(){return !!PL.data;};
 <script>${PRON_JS}</script>
 <script>${S2_JS}</script>
 <script>${FUNDS_JS}</script>
+<script>${RISK_JS}</script>
 ${PWA_JS}
 </body></html>`;
