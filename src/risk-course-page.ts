@@ -61,6 +61,16 @@ export const RISK_CSS = `
 .rk .rk-tb th,.rk .rk-tb td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
 .rk .rk-tb th{background:var(--surface-2);font-weight:700;white-space:nowrap}
 /* 上一课 / 下一课 */
+/* 进度 + 目录（2026-12-08：第一版把 29 段摊在一页，高 16538px，那不叫"按步骤翻阅"） */
+.rk .rk-meter{display:flex;align-items:center;gap:var(--s3);font-size:12px;color:var(--muted)}
+.rk .rk-bar{flex:1;height:5px;border-radius:3px;background:var(--gray-soft);overflow:hidden;min-width:0}
+.rk .rk-bar i{display:block;height:100%;background:var(--teal)}
+.rk .rk-toc summary{font-size:13px;color:var(--muted);cursor:pointer}
+.rk .rk-toc ol{margin:8px 0 0;padding-left:1.4em;font-size:13px;line-height:1.9}
+.rk .rk-toc li{cursor:pointer}
+.rk .rk-toc li[aria-current="true"]{font-weight:700;color:var(--teal-ink)}
+.rk .rk-link{font:inherit;font-size:12px;background:none;border:0;padding:0;color:var(--muted);
+  text-decoration:underline;cursor:pointer;min-height:44px}
 .rk .rk-nav{display:flex;gap:var(--s2);flex-wrap:wrap}
 .rk .rk-nav button{flex:1 1 auto;font:inherit;font-size:14px;min-height:44px;padding:10px 14px;
   border-radius:11px;border:1px solid var(--line);background:var(--surface);color:inherit;cursor:pointer}
@@ -75,9 +85,14 @@ export const RISK_MOD = `<section class="page plat" id="v-risk" hidden>
 <p class="lead"><span class="dot gray"></span><span id="rk-one"></span></p>
 <div class="mbody">
 <div class="rk" id="rk">
-  <p class="rk-lead" id="rk-lead"></p>
+  <div class="rk-meter"><span id="rk-lead"></span><span class="rk-bar"><i id="rk-barf" style="width:0%"></i></span></div>
+  <details class="rk-toc" id="rk-toc"><summary id="rk-toc-sum">这一课有哪几段</summary><ol id="rk-toc-list"></ol></details>
   <div id="rk-blocks"></div>
-  <div class="rk-nav"><button type="button" id="rk-prev">← 上一课</button><button type="button" id="rk-next">下一课 →</button></div>
+  <div class="rk-nav">
+    <button type="button" id="rk-prev">← 上一段</button>
+    <button type="button" id="rk-next">下一段 →</button>
+  </div>
+  <p class="rk-todo"><button type="button" class="rk-link" id="rk-all">整课连着看</button></p>
 </div>
 </div>
 <details class="more"><summary>这门课怎么用</summary><div class="in" id="rk-how"></div></details>
@@ -92,7 +107,7 @@ export const RISK_JS = `
 (function(){try{
 var RK = ${JSON.stringify(RISK_DATA)};
 var RKM = ${JSON.stringify(RISK_META)};
-var rkCur = 1;
+var rkCur = 1, rkStep = 0, rkAll = false;
 function rq(id){return document.getElementById(id);}
 function rel(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
 /* **粗体是内容自己带的**（内容文件里写 **…**），这里只把它变成 <b>，不加别的标记 */
@@ -126,8 +141,25 @@ function rkDraw(){
   var a=rq('rk-aux');if(a)a.textContent=(c['讲过']?'已讲':'还没讲')+' · 共 '+RK.length+' 课';
   var o=rq('rk-one');if(o)o.textContent=c['一句话'];
   var lead=rq('rk-lead');if(lead)lead.textContent=RKM['名']+'：第 '+c['号']+' / '+RK.length+' 课';
+  var 段=c['段']||[], 共=段.length;
+  if(rkStep>=共)rkStep=0;
+  var lead=rq('rk-lead');
+  if(lead)lead.textContent=rkAll?('整课连着看 · 共 '+共+' 段'):('第 '+(rkStep+1)+' / '+共+' 段');
+  var bf=rq('rk-barf');if(bf)bf.style.width=(rkAll?100:Math.round((rkStep+1)*100/共))+'%';
+  /* 本课目录：每段一行，点一行跳过去 */
+  var toc=rq('rk-toc-list');
+  if(toc){
+    toc.textContent='';
+    段.forEach(function(b,i){
+      var li=rel('li',null,(RK_NAME[b['型']]||b['型'])+(b['标题']?('　'+b['标题']):''));
+      li.setAttribute('aria-current',String(!rkAll&&i===rkStep));
+      li.addEventListener('click',function(){rkAll=false;rkStep=i;rkDraw();});
+      toc.appendChild(li);
+    });
+    var sum=rq('rk-toc-sum');if(sum)sum.textContent='这一课有哪几段（'+共+' 段）';
+  }
   var box=rq('rk-blocks');if(!box)return;box.textContent='';
-  (c['段']||[]).forEach(function(b){
+  (rkAll?段:段.slice(rkStep,rkStep+1)).forEach(function(b){
     var d=rel('div','rk-b rk-'+b['型']);
     var 名=RK_NAME[b['型']]||b['型'];
     var head=b['标题']?(名+'　'+b['标题']):名;
@@ -137,15 +169,30 @@ function rkDraw(){
     (b['文']||[]).forEach(function(line){var p=rel('p');rtext(p,line);d.appendChild(p);});
     box.appendChild(d);
   });
-  var pv=rq('rk-prev'),nx=rq('rk-next');
-  if(pv){pv.disabled=rkCur<=1;pv.onclick=function(){if(rkCur>1)window.location.hash='#/risk/'+(rkCur-1);};}
-  if(nx){nx.disabled=rkCur>=RK.length;nx.onclick=function(){if(rkCur<RK.length)window.location.hash='#/risk/'+(rkCur+1);};}
+  var pv=rq('rk-prev'),nx=rq('rk-next'),al=rq('rk-all');
+  if(pv){
+    pv.textContent=(!rkAll&&rkStep>0)?'← 上一段':'← 上一课';
+    pv.disabled=rkAll?(rkCur<=1):(rkStep<=0&&rkCur<=1);
+    pv.onclick=function(){
+      if(!rkAll&&rkStep>0){rkStep--;rkDraw();return;}
+      if(rkCur>1){rkStep=0;window.location.hash='#/risk/'+(rkCur-1);}
+    };
+  }
+  if(nx){
+    nx.textContent=(!rkAll&&rkStep<共-1)?'下一段 →':'下一课 →';
+    nx.disabled=rkAll?(rkCur>=RK.length):(rkStep>=共-1&&rkCur>=RK.length);
+    nx.onclick=function(){
+      if(!rkAll&&rkStep<共-1){rkStep++;rkDraw();return;}
+      if(rkCur<RK.length){rkStep=0;window.location.hash='#/risk/'+(rkCur+1);}
+    };
+  }
+  if(al){al.textContent=rkAll?'回到一段一步':'整课连着看';al.onclick=function(){rkAll=!rkAll;rkDraw();};}
   var how=rq('rk-how');
   if(how&&!how.dataset.done){
     how.dataset.done='1';
     (RKM['说明']||[]).forEach(function(line){var p=document.createElement('p');rtext(p,line);how.appendChild(p);});
   }
 }
-window.riskShow=function(n){var k=Number(n);rkCur=(k>=1&&k<=RK.length)?k:1;rkDraw();};
+window.riskShow=function(n){var k=Number(n),到=(k>=1&&k<=RK.length)?k:1;if(到!==rkCur)rkStep=0;rkCur=到;rkDraw();};
 }catch(e){}})();
 `;
