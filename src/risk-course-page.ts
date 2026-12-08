@@ -71,6 +71,10 @@ export const RISK_CSS = `
 .rk .rk-toc li[aria-current="true"]{font-weight:700;color:var(--teal-ink)}
 .rk .rk-link{font:inherit;font-size:12px;background:none;border:0;padding:0;color:var(--muted);
   text-decoration:underline;cursor:pointer;min-height:44px}
+/* 出处链接（底线 3：列出打开过的链接）。外站链接，新窗口开 */
+.rk .rk-src{margin:8px 0 0;padding:0;list-style:none;font-size:12px;line-height:1.9}
+.rk .rk-src li::before{content:'↗ ';color:var(--muted)}
+.rk .rk-src a{color:var(--teal-ink);word-break:break-all}
 .rk .rk-nav{display:flex;gap:var(--s2);flex-wrap:wrap}
 .rk .rk-nav button{flex:1 1 auto;font:inherit;font-size:14px;min-height:44px;padding:10px 14px;
   border-radius:11px;border:1px solid var(--line);background:var(--surface);color:inherit;cursor:pointer}
@@ -167,6 +171,16 @@ function rkDraw(){
     if(b['码']&&b['码'].length)d.appendChild(rel('pre','rk-code',b['码'].join('\\n')));
     if(b['表'])d.appendChild(rkTable(b['表']));
     (b['文']||[]).forEach(function(line){var p=rel('p');rtext(p,line);d.appendChild(p);});
+    /* 出处链接：底线 3 要列出打开过的链接。外站，新窗口开，带 rel 防 opener */
+    if(b['链']&&b['链'].length){
+      var ul=rel('ul','rk-src');
+      b['链'].forEach(function(x){
+        var li=rel('li'),a=rel('a',null,x['名']);
+        a.href=x['址'];a.target='_blank';a.rel='noopener noreferrer';
+        li.appendChild(a);ul.appendChild(li);
+      });
+      d.appendChild(ul);
+    }
     box.appendChild(d);
   });
   var pv=rq('rk-prev'),nx=rq('rk-next'),al=rq('rk-all');
