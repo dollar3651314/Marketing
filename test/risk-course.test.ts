@@ -273,3 +273,73 @@ describe('6. 第 2 课：限额体系（2026-12-08 讲）', () => {
     expect((待!.文 ?? []).join('')).toContain('不是举例的 100 万');
   });
 });
+
+describe('7. 第 1 课补充：netting 经济学（Amos 追问 ④，2026-12-16）', () => {
+  const 一课 = 课表[0].段;
+  const 找 = (k: string) => 一课.find((b) => (b.标题 ?? '').includes(k));
+
+  it('他的原话在，而且是「只赚点差，对吗」那一问', () => {
+    const 问 = 找('追问 ④');
+    expect(问!.型).toBe('问');
+    const t = (问!.文 ?? []).join('');
+    expect(t).toContain('只把内部无法对冲的订单抛出去');
+    expect(t).toContain('还只是每笔订单的点差');
+  });
+
+  it('批改先认他对的那一半，再点出「先做内部对冲」不是一个动作', () => {
+    const 批 = 找('对了一大半');
+    expect(批!.型).toBe('批');
+    expect((批!.文 ?? []).join('')).toContain('确实和公司无关、只剩点差');
+    const 钉 = 找('不是你做的');
+    expect((钉!.文 ?? []).join('')).toContain('会计上自动抵消');
+    expect((钉!.码 ?? []).join('')).toContain('唯一的决定是');
+  });
+
+  it('案例七把 10 手 / 6 手拆成「匹配掉的 = 0」和「残差 = 公司的」', () => {
+    const 例 = 找('案例七');
+    expect(例!.型).toBe('例');
+    const c = (例!.码 ?? []).join('\n');
+    expect(c).toContain('公司  = −10X + 6X = −4X');
+    expect(c).toContain('和公司无关');
+    expect((例!.文 ?? []).join('')).toContain('100% 来自那 4 手残差');
+  });
+
+  it('点明代价：全抛 = 把 B-book 的超额利润一起抛了', () => {
+    const 答 = 找('B-book 的钱全在残差里');
+    expect(答!.表!.行.length).toBe(2);
+    expect(JSON.stringify(答!.表!.行[1])).toContain('只有点差');
+    const 钉 = 一课.find((b) => b.型 === '钉' && (b.文 ?? []).join('').includes('确定的小钱'));
+    expect(钉).toBeTruthy();
+  });
+
+  it('对冲成本四项里有保证金占用，而且引了他自己说过的吃单费用', () => {
+    const 答 = 找('对冲不是免费的');
+    const s = JSON.stringify(答);
+    expect(s).toContain('保证金占用');
+    expect(s).toContain('上游吃单也是可能会产生吃单费用的');
+    expect((答!.文 ?? []).join('')).toContain('对冲过的单子是亏钱的');
+  });
+
+  it('阈值对冲明确接到第 2 课的限额表上', () => {
+    const 答 = 找('阈值对冲');
+    expect((答!.码 ?? []).join('')).toContain('只把超出的部分抛出去');
+    expect((答!.文 ?? []).join('')).toContain('第 2 课那张限额表，填完就是对冲触发线');
+  });
+
+  it('netting 率给了算式、两个极端算例，并标成还欠的数', () => {
+    const 答 = 找('netting 率');
+    const c = (答!.码 ?? []).join('\n');
+    expect(c).toContain('netting 率 = 1 − |净敞口| ÷ 总持仓量');
+    expect(c).toContain('75%');
+    expect(c).toContain('0%');
+    const 钉 = 一课.find((b) => b.型 === '钉' && (b.文 ?? []).join('').includes('是个幻觉'));
+    expect(钉).toBeTruthy();
+    const 待 = 一课.find((b) => b.型 === '待' && (b.标题 ?? '').includes('还欠的'));
+    expect(JSON.stringify(待)).toContain('netting 率');
+  });
+
+  it('留了一道考题：netting 率 10% 时阈值对冲还成立吗', () => {
+    const 考 = 一课.find((b) => b.型 === '考' && (b.标题 ?? '').includes('第 1 课补充'));
+    expect((考!.文 ?? []).join('')).toContain('netting 率是 10%');
+  });
+});
