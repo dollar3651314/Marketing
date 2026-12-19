@@ -25,8 +25,8 @@ describe('1. 课程结构', () => {
     expect(课表.map((c) => c.号)).toEqual([1, 2, 3, 4, 5, 6]);
     for (const c of 课表) expect([c.号, !!c.名 && !!c.一句话]).toEqual([c.号, true]);
   });
-  it('第 1、2 课已讲，3～6 标着没讲（不假装讲过）', () => {
-    expect(课表.filter((c) => c.讲过).map((c) => c.号)).toEqual([1, 2]);
+  it('第 1～3 课已讲，4～6 标着没讲（不假装讲过）', () => {
+    expect(课表.filter((c) => c.讲过).map((c) => c.号)).toEqual([1, 2, 3]);
   });
   it('每一段的型都在九种里', () => {
     for (const b of 全部段) expect([b.型, 合法型.includes(b.型)]).toEqual([b.型, true]);
@@ -188,7 +188,8 @@ describe('4. 走得到（上一批栽过：上线了但没有链接）', () => {
     expect(风控课子菜单.length).toBe(课表.length);
     expect(风控课子菜单[0]).toMatchObject({ 路径: '#/risk/1', id: 'rk-1', 讲过: true });
     expect(风控课子菜单[1]).toMatchObject({ 路径: '#/risk/2', id: 'rk-2', 讲过: true });
-    expect(风控课子菜单[2].讲过).toBe(false);
+    expect(风控课子菜单[2]).toMatchObject({ 路径: '#/risk/3', id: 'rk-3', 讲过: true });
+    expect(风控课子菜单[3].讲过).toBe(false);
     expect(ADMIN).toContain('id="sub-risk"');
   });
   it('整页挂上了，而且会跟着 page 显示 / 隐藏', () => {
@@ -341,5 +342,105 @@ describe('7. 第 1 课补充：netting 经济学（Amos 追问 ④，2026-12-16�
   it('留了一道考题：netting 率 10% 时阈值对冲还成立吗', () => {
     const 考 = 一课.find((b) => b.型 === '考' && (b.标题 ?? '').includes('第 1 课补充'));
     expect((考!.文 ?? []).join('')).toContain('netting 率是 10%');
+  });
+});
+
+describe('8. 第 3 课：保证金与强平（2026-12-19 讲）', () => {
+  const 三课 = 课表[2].段;
+  const 找 = (k: string) => 三课.find((b) => (b.标题 ?? '').includes(k));
+
+  it('三条线那张表分清了追保线不平仓、强平线才平仓', () => {
+    const 表 = 找('三条线')!.表!;
+    expect(表.行.length).toBe(3);
+    expect(表.行[1][1]).toContain('不平仓');
+    expect(表.行[2][1]).toContain('自动平仓');
+    const t = (找('三条线')!.文 ?? []).join('');
+    expect(t).toContain('**强平**是**事前**动作');
+    expect(t).toContain('**负余额保护**是**事后**动作');
+    expect(t).toContain('强平失效，负余额保护就是你的全部防线');
+  });
+
+  it('缓冲垫给了算式，案例八两张表分别动强平线和杠杆', () => {
+    expect((找('设计变量')!.码 ?? []).join('')).toContain('缓冲垫 = 占用保证金 × 强平线百分比');
+    const 线 = 找('先动强平线')!.表!;
+    expect(线.行.find((r) => r[0].includes('够吸收'))).toEqual(['够吸收多少点滑点', '**50 点**', '**100 点**']);
+    const 杠 = 找('再动杠杆')!.表!;
+    expect(杠.行.map((r) => r[0])).toEqual(['100 倍', '500 倍', '1,000 倍', '2,000 倍']);
+    expect(杠.行[3][3]).toContain('2.5 点');
+  });
+
+  it('把「杠杆无上限」钉成公司的风险，而且引的是他自己 12-07 的原话', () => {
+    const 钉 = 找('缓冲垫的倒数')!;
+    expect(钉.型).toBe('钉');
+    const t = (钉.文 ?? []).join('');
+    expect(t).toContain('离岸牌照，杠杆无上限');
+    expect(t).toContain('高杠杆主要是公司在冒险');
+  });
+
+  it('强平执行两种砍法摆出来，并说明这是要 Amos 拍板的决定', () => {
+    const b = 找('真实的工程决策')!;
+    const c = (b.码 ?? []).join('\n');
+    expect(c).toContain('一次全平');
+    expect(c).toContain('逐单平到达标');
+    expect((b.文 ?? []).join('')).toContain('不是研发自己选的实现细节');
+  });
+
+  it('案例九把三课串起来：货币腿分解 → 限额表 → 强平排序', () => {
+    const 例 = 找('案例九')!;
+    expect((例.码 ?? []).join('')).toContain('按「砍掉之后净敞口降得最多」排序');
+    const t = (例.文 ?? []).join('');
+    expect(t).toContain('货币腿分解');
+    expect(t).toContain('限额表');
+    expect(t).toContain('强平排序');
+    expect(t).toContain('这是推断');
+  });
+
+  it('强平链路三件要实测，并把 R-11 开关单独钉成一条', () => {
+    const 表 = 找('强平链路是会坏的')!.表!;
+    expect(表.行.length).toBe(3);
+    expect(JSON.stringify(表.行[2])).toContain('R-11');
+    const 钉 = 找('等于没有底')!;
+    expect(钉.型).toBe('钉');
+    expect((钉.文 ?? []).join('')).toContain('不是算错了，是没人看');
+  });
+
+  it('周末那张表分清了哪两条已经有（R-10 / R-14 标证实）、缺的两条只是配置', () => {
+    const b = 找('周末和假期')!;
+    const 已有 = b.表!.行.filter((r) => r[2].includes('已有'));
+    expect(已有.map((r) => r[1]).join()).toMatch(/R-14/);
+    expect(已有.map((r) => r[1]).join()).toMatch(/R-10/);
+    expect(已有.every((r) => r[2].includes('证实'))).toBe(true);
+    expect((b.文 ?? []).join('')).toContain('不用写新功能');
+  });
+
+  it('两个新指标给了算式，并说明滑点数据才是缓冲垫的真答案', () => {
+    const b = 找('两个新指标')!;
+    const c = (b.码 ?? []).join('\n');
+    expect(c).toContain('强平成功率 = 成功平掉的强平单 ÷ 触发的强平单');
+    expect(c).toContain('强平滑点   = 实际成交价 − 强平线价格');
+    expect((b.文 ?? []).join('')).toContain('你自己的历史强平滑点数据才是真答案');
+  });
+
+  it('三道考题在，且第 3 题问的是「5 分钟内怎么知道」', () => {
+    const 考 = 三课.find((b) => b.型 === '考')!;
+    const t = (考.文 ?? []).join('');
+    expect(t).toContain('强平线从 50% 提到 100%');
+    expect(t).toContain('这题有陷阱');
+    expect(t).toContain('5 分钟内知道');
+    expect(t).toContain('不要说「加强管理」');
+  });
+
+  it('还欠的四样单列，R-11 开关排在「今天就该看一眼」那一条', () => {
+    const 待 = 三课.find((b) => b.型 === '待')!;
+    const 行 = 待.表!.行;
+    expect(行.length).toBe(4);
+    expect(JSON.stringify(行[1])).toContain('今天就看一眼');
+    expect(JSON.stringify(行)).toContain('未查到');
+  });
+
+  it('最后钉一条：政策定了不等于代码是这么写的', () => {
+    const 钉 = 找('政策定了')!;
+    expect(钉.型).toBe('钉');
+    expect((钉.文 ?? []).join('')).toContain('没人核对过政策和代码对不对得上');
   });
 });
