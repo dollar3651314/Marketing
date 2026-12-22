@@ -25,8 +25,8 @@ describe('1. 课程结构', () => {
     expect(课表.map((c) => c.号)).toEqual([1, 2, 3, 4, 5, 6]);
     for (const c of 课表) expect([c.号, !!c.名 && !!c.一句话]).toEqual([c.号, true]);
   });
-  it('第 1～4 课已讲，5～6 标着没讲（不假装讲过）', () => {
-    expect(课表.filter((c) => c.讲过).map((c) => c.号)).toEqual([1, 2, 3, 4]);
+  it('第 1～5 课已讲，第 6 课标着没讲（不假装讲过）', () => {
+    expect(课表.filter((c) => c.讲过).map((c) => c.号)).toEqual([1, 2, 3, 4, 5]);
   });
   it('每一段的型都在九种里', () => {
     for (const b of 全部段) expect([b.型, 合法型.includes(b.型)]).toEqual([b.型, true]);
@@ -190,7 +190,8 @@ describe('4. 走得到（上一批栽过：上线了但没有链接）', () => {
     expect(风控课子菜单[1]).toMatchObject({ 路径: '#/risk/2', id: 'rk-2', 讲过: true });
     expect(风控课子菜单[2]).toMatchObject({ 路径: '#/risk/3', id: 'rk-3', 讲过: true });
     expect(风控课子菜单[3]).toMatchObject({ 路径: '#/risk/4', id: 'rk-4', 讲过: true });
-    expect(风控课子菜单[4].讲过).toBe(false);
+    expect(风控课子菜单[4]).toMatchObject({ 路径: '#/risk/5', id: 'rk-5', 讲过: true });
+    expect(风控课子菜单[5].讲过).toBe(false);
     expect(ADMIN).toContain('id="sub-risk"');
   });
   it('整页挂上了，而且会跟着 page 显示 / 隐藏', () => {
@@ -565,5 +566,114 @@ describe('9. 第 4 课：客户行为风险（2026-12-22 讲）', () => {
     const 钉 = 找('条款那一项')!;
     expect((钉.文 ?? []).join('')).toContain('就是**违约**');
     expect((钉.文 ?? []).join('')).toContain('唯一一件律师的活');
+  });
+});
+
+describe('10. 第 5 课：极端情景与压测（2026-12-22 讲）', () => {
+  const 五课 = 课表[4].段;
+  const 找 = (k: string) => 五课.find((b) => (b.标题 ?? '').includes(k));
+
+  it('开篇把前四课画成压测的四个输入', () => {
+    const c = (找('前四课在这里第一次汇总')!.码 ?? []).join('\n');
+    for (const x of ['净敞口', '能亏多少 = 自有×k', '强平失效的穿仓缺口', '客户集中度']) expect(c).toContain(x);
+    expect(c).toContain('会让公司死的情景');
+  });
+
+  it('分清日常风控和压测用的不是同一个波幅', () => {
+    const b = 找('不是同一个')!;
+    expect(b.表!.行.length).toBe(3);
+    expect(JSON.stringify(b.表!.行[1])).toContain('3%');
+    expect(JSON.stringify(b.表!.行[1])).toContain('30%');
+    expect((b.文 ?? []).join('')).toContain('这两个数混用，是这一课最常见的错');
+  });
+
+  it('算式写明第三项是 0，因为 R-15 不做（证实）', () => {
+    const b = 找('手算就够')!;
+    expect((b.码 ?? []).join('')).toContain('（如果有对冲）对冲端的盈利');
+    const t = (b.文 ?? []).join('');
+    expect(t).toContain('`R-15 A-Book 对冲`不做（**证实**）');
+    expect(t).toContain('不是你管得差，是结构决定的');
+  });
+
+  it('案例十三四行结论都超 100%，情景 2 点明 3% 是温和的一天', () => {
+    const b = 找('四行结论')!;
+    expect(b.表!.表头.length).toBe(4);
+    const 行 = b.表!.行;
+    expect(行.length).toBe(4);
+    expect(行[0][3]).toContain('333%');
+    expect(行[1][3]).toContain('225%');
+    expect(行[2][3]).toContain('150%');
+    const t = (b.文 ?? []).join('');
+    expect(t).toContain('前三行全部超 100%');
+    expect(t).toContain('3% 是很温和的一天');
+  });
+
+  it('钉死限额表和压测用的是两个互相矛盾的数，并给出 A/B/C 三个选项', () => {
+    const 钉 = 找('两个互相矛盾的数')!;
+    expect(钉.型).toBe('钉');
+    expect((钉.码 ?? []).join('')).toContain('12 万 ÷ 3%（最坏一天动多少）= 400 万名义');
+    expect((钉.文 ?? []).join('')).toContain('必须拍板的取舍');
+    const 行 = 找('三个选项')!.表!.行;
+    expect(行.length).toBe(3);
+    expect(行[0][2]).toContain('砍到现在的 **1/3**');
+    expect(行[2][2]).toContain('这也是一个决定，只是没人承认');
+    expect((找('三个选项')!.文 ?? []).join('')).toContain('推断');
+  });
+
+  it('案例十四：净敞口 0 也会死，钉死市场风险和流动性风险是两件事', () => {
+    const 例 = 找('案例十四')!;
+    const c = (例.码 ?? []).join('\n');
+    expect(c).toContain('净敞口 = 0 → 市场风险 = 0');
+    expect(c).toContain('能动的 20 万  <  要出的 45 万');
+    const 钉 = 找('两件事')!;
+    expect(钉.型).toBe('钉');
+    const t = (钉.文 ?? []).join('');
+    expect(t).toContain('对冲只解决第一件，而且会加重第二件');
+    expect(t).toContain('它不是一笔费用，它是一个风险类别');
+  });
+
+  it('反向压测给了两个阈值，并说明它把「我觉得」换成能查的数', () => {
+    const 例 = 找('案例十五')!;
+    const c = (例.码 ?? []).join('\n');
+    expect(c).toContain('EURUSD 跳 25%');
+    expect(c).toContain('同向跳 11%');
+    expect(c).toContain('几年一遇');
+    const t = (例.文 ?? []).join('');
+    expect(t).toContain('换成了一个你能去查的数');
+    expect(t).toContain('历史会替你回答');
+  });
+
+  it('新指标离资不抵债还有多远，并数清五个数一个都没有', () => {
+    const b = 找('离资不抵债还有多远')!;
+    expect((b.码 ?? []).join('')).toContain('自有资金 ÷ 总净敞口名义价值');
+    const t = (b.文 ?? []).join('');
+    expect(t).toContain('netting 率');
+    expect(t).toContain('盈利客户集中度');
+    expect(t).toContain('五个数，全部一行 SQL，现在一个都没有');
+  });
+
+  it('钉死压测最常见的死法：算完了什么都没变，并接到第 6 课', () => {
+    const 钉 = 找('什么都没变')!;
+    expect(钉.型).toBe('钉');
+    const t = (钉.文 ?? []).join('');
+    expect(t).toContain('比不做更糟');
+    expect(t).toContain('必须当场对应一个动作和一个期限');
+    expect(t).toContain('第 6 课');
+  });
+
+  it('三道考题在，第 3 题引出治理', () => {
+    const t = ((五课.find((b) => b.型 === '考'))!.文 ?? []).join('');
+    expect(t).toContain('这两个数矛盾吗');
+    expect(t).toContain('这题有陷阱');
+    expect(t).toContain('从制度上堵住');
+  });
+
+  it('还欠的五样，自有资金标明第三次用到；末尾钉它是三课共同的瓶颈', () => {
+    const 行 = (五课.find((b) => b.型 === '待'))!.表!.行;
+    expect(行.length).toBe(5);
+    expect(JSON.stringify(行[0])).toContain('第三次用到它');
+    expect(JSON.stringify(行[2])).toContain('风险偏好，Amos 定');
+    const 钉 = 找('三课共同的瓶颈')!;
+    expect((钉.文 ?? []).join('')).toContain('第一步就是这一个数字');
   });
 });
