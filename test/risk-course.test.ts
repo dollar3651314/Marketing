@@ -25,8 +25,8 @@ describe('1. 课程结构', () => {
     expect(课表.map((c) => c.号)).toEqual([1, 2, 3, 4, 5, 6]);
     for (const c of 课表) expect([c.号, !!c.名 && !!c.一句话]).toEqual([c.号, true]);
   });
-  it('第 1～5 课已讲，第 6 课标着没讲（不假装讲过）', () => {
-    expect(课表.filter((c) => c.讲过).map((c) => c.号)).toEqual([1, 2, 3, 4, 5]);
+  it('六课全部讲完（1～6 都标已讲）', () => {
+    expect(课表.filter((c) => c.讲过).map((c) => c.号)).toEqual([1, 2, 3, 4, 5, 6]);
   });
   it('每一段的型都在九种里', () => {
     for (const b of 全部段) expect([b.型, 合法型.includes(b.型)]).toEqual([b.型, true]);
@@ -184,15 +184,26 @@ describe('4. 走得到（上一批栽过：上线了但没有链接）', () => {
   it('一级菜单上有「风控课」，地址 #/risk', () => {
     expect(ADMIN).toContain('<a href="#/risk" data-f="risk" id="nav1-risk">风控课</a>');
   });
-  it('子菜单每课一项，没讲的标出来', () => {
+  it('子菜单每课一项；六课现在全讲完了，但「（没讲）」那套标记还在（以后加课还要用）', () => {
     expect(风控课子菜单.length).toBe(课表.length);
     expect(风控课子菜单[0]).toMatchObject({ 路径: '#/risk/1', id: 'rk-1', 讲过: true });
     expect(风控课子菜单[1]).toMatchObject({ 路径: '#/risk/2', id: 'rk-2', 讲过: true });
     expect(风控课子菜单[2]).toMatchObject({ 路径: '#/risk/3', id: 'rk-3', 讲过: true });
     expect(风控课子菜单[3]).toMatchObject({ 路径: '#/risk/4', id: 'rk-4', 讲过: true });
     expect(风控课子菜单[4]).toMatchObject({ 路径: '#/risk/5', id: 'rk-5', 讲过: true });
-    expect(风控课子菜单[5].讲过).toBe(false);
+    expect(风控课子菜单[5]).toMatchObject({ 路径: '#/risk/6', id: 'rk-6', 讲过: true });
+    expect(风控课子菜单.every((x) => x.讲过)).toBe(true);
     expect(ADMIN).toContain('id="sub-risk"');
+    // 六课都讲完之后这条分支不再被走到，但它必须还在 —— 否则以后加第 7 课，
+    // 子菜单会把没讲的课画成讲过的（不假装讲过，底线 3）。
+    // 注意：ADMIN 是 admin-page.ts 的**源码文本**，这里查的是那段三元还在不在，
+    // 不是查渲染结果；渲染结果由下面这条用真数据证。
+    expect(ADMIN).toContain("${c.讲过 ? '' : '（没讲）'}");
+    const 画一项 = (c: { 名: string; 讲过: boolean }) => `${c.名}${c.讲过 ? '' : '（没讲）'}`;
+    expect(画一项({ 名: '第 7 课 还没讲的', 讲过: false })).toContain('（没讲）');
+    expect(风控课子菜单.map(画一项).join()).not.toContain('（没讲）');
+    // 单课页右上角那句也一样：讲过 / 还没讲两种都得在
+    expect(RISK_JS).toContain("(c['讲过']?'已讲':'还没讲')");
   });
   it('整页挂上了，而且会跟着 page 显示 / 隐藏', () => {
     expect(RISK_MOD).toContain('id="v-risk"');
@@ -675,5 +686,142 @@ describe('10. 第 5 课：极端情景与压测（2026-12-22 讲）', () => {
     expect(JSON.stringify(行[2])).toContain('风险偏好，Amos 定');
     const 钉 = 找('三课共同的瓶颈')!;
     expect((钉.文 ?? []).join('')).toContain('第一步就是这一个数字');
+  });
+});
+
+describe('11. 第 6 课：治理、值班与升级（2026-12-22 讲）', () => {
+  const 六课 = 课表[5].段;
+  const 找 = (k: string) => 六课.find((b) => (b.标题 ?? '').includes(k));
+
+  it('开篇把六课连成一条线，并点明前五课的「还欠的」是没人做', () => {
+    const c = (找('这一课讲什么')!.码 ?? []).join('\n');
+    expect(c).toContain('谁来真的做');
+    expect((找('这一课讲什么')!.文 ?? []).join('')).toContain('不是因为难，是因为没有人被指定去做');
+  });
+
+  it('权限表四行，紧急闸风控可直接用、R-11 只有 Amos，并点出不对称', () => {
+    const b = 找('参数谁能改')!;
+    const 行 = b.表!.行;
+    expect(行.length).toBe(4);
+    expect(行[2][1]).toContain('风控可直接用');
+    expect(行[3][1]).toContain('只有 Amos');
+    expect((b.文 ?? []).join('')).toContain('拦住风险当场就能做，不用等批准；放松限制必须有人批');
+  });
+
+  it('灵魂那一钉：只准收紧不准放松，防的是风控自己成为风险', () => {
+    const 钉 = 找('只准收紧')!;
+    expect(钉.型).toBe('钉');
+    expect((钉.文 ?? []).join('')).toContain('是风控自己成为风险');
+  });
+
+  it('案例十七把周五下午那一刻摆出来，并点明限额表会不会变成建议', () => {
+    const 例 = 找('案例十七')!;
+    const c = (例.码 ?? []).join('\n');
+    expect(c).toContain('单户上限是 10 手');
+    expect(c).toContain('30% 的点差收入');
+    const t = (例.文 ?? []).join('');
+    expect(t).toContain('那你的限额表就不是限额表，是建议');
+    expect(t).toContain('有没有人能单手推翻它');
+    expect(t).toContain('推断');
+  });
+
+  it('「谁在看」照实说是没有人，日期分清 12-07 查过的和没重新核实的', () => {
+    const t = (找('谁在看')!.文 ?? []).join('');
+    expect(t).toContain('2026-12-07');
+    expect(t).toContain('**证实**，当时查的');
+    expect(t).toContain('**没有重新核实**，标**未查**');
+  });
+
+  it('六样欠的东西列成表，全部归到「没人」而不是「不会」', () => {
+    const b = 找('同一个病')!;
+    expect(b.型).toBe('钉');
+    const 行 = b.表!.行;
+    expect(行.length).toBe(6);
+    expect(行.every((r) => r[2].includes('没人'))).toBe(true);
+    expect((b.文 ?? []).join('')).toContain('一个都不是「不会」');
+  });
+
+  it('最小值班三件事，并点明发不到人的告警等于没有告警', () => {
+    const b = 找('最小可行的值班')!;
+    const c = (b.码 ?? []).join('\n');
+    expect(c).toContain('每天一次');
+    expect(c).toContain('有记录');
+    expect(c).toContain('看不完要说');
+    const t = (b.文 ?? []).join('');
+    expect(t).toContain('`X-09 风控人员收风控通知`');
+    expect(t).toContain('它现在发给谁，未确认');
+    expect(t).toContain('一个发不到人的告警等于没有告警');
+  });
+
+  it('升级四级，L3 是先做后报', () => {
+    const 行 = 找('出事怎么升级')!.表!.行;
+    expect(行.length).toBe(4);
+    expect(行[2][3]).toContain('风控先做后报');
+    expect(行[3][1]).toContain('压测里任一情景 > 能亏多少');
+  });
+
+  it('案例十六算出值班的差额，并点明值班的价值是趁数字还小', () => {
+    const 例 = 找('案例十六')!;
+    const c = (例.码 ?? []).join('\n');
+    expect(c).toContain('10.8 万');
+    expect(c).toContain('7.2 万');
+    expect(c).toContain('差额 = 3.6 万');
+    expect((例.文 ?? []).join('')).toContain('在数字还小的时候按下去');
+  });
+
+  it('点出一人三角这个结构问题，和行业的「风控独立汇报董事会」对照', () => {
+    const b = 找('三个角色')!;
+    const c = (b.码 ?? []).join('\n');
+    expect(c).toContain('风控独立汇报董事会，不归 CEO 管');
+    expect(c).toContain('CEO = 风控 = CTO = 你');
+    expect((b.文 ?? []).join('')).toContain('组织上的独立性你拿不到');
+  });
+
+  it('钉死「权力来自事前写死」，并把第 5 课那一钉的病根说清楚', () => {
+    const 钉 = 找('事前写死')!;
+    expect(钉.型).toBe('钉');
+    expect((钉.码 ?? []).join('')).toContain('哪个数 → 超过多少 → 触发什么动作');
+    const t = (钉.文 ?? []).join('');
+    expect(t).toContain('不需要正确，只需要照做');
+    expect(t).toContain('替代组织独立性的唯一办法');
+    expect(t).toContain('结论没有绑定动作');
+  });
+
+  it('汇报是三个问题，并给了一份带选项和代价的范例', () => {
+    expect((找('三个问题')!.码 ?? []).join('')).toContain('现在最大的一笔赌注是什么');
+    const t = (找('一份合格的汇报')!.文 ?? []).join('');
+    expect(t).toContain('建议 ②，请你定');
+    expect(t).toContain('那不是汇报，那是把决定推回去');
+  });
+
+  it('复盘四步，第三步必须三选一；并说明案例目录还不存在', () => {
+    const b = 找('事后复盘')!;
+    expect((b.码 ?? []).join('')).toContain('没人执行？   → 治理问题，改值班');
+    const t = (b.文 ?? []).join('');
+    expect(t).toContain('不许写「综合原因」');
+    expect(t).toContain('这个目录现在还不存在');
+  });
+
+  it('现在就能立的三条都不需要数字', () => {
+    const 行 = 找('现在就能立的三条')!.表!.行;
+    expect(行.length).toBe(3);
+    expect(JSON.stringify(行[0])).toContain('只准收紧，不准自己放松');
+    expect(JSON.stringify(行[2])).toContain('等批准的时间就是亏损');
+  });
+
+  it('三道毕业题在，第 2 题明确不许答「靠自律」', () => {
+    const t = ((六课.find((b) => b.型 === '考'))!.文 ?? []).join('');
+    expect(t).toContain('让未来的你在那一刻没有选择');
+    expect(t).toContain('不要答「靠自律」');
+    expect(t).toContain('这题没有标准答案，我看的是理由');
+  });
+
+  it('收尾照实说卡在哪：方法讲完了、真数一个没有、没有人在管', () => {
+    const 行 = 找('现在卡在哪里')!.表!.行;
+    expect(行.length).toBe(3);
+    expect(行[0][1]).toContain('六课都讲完了');
+    expect(行[1][1]).toContain('一个都还没有');
+    expect(行[2][1]).toContain('**没有**');
+    expect((找('现在卡在哪里')!.文 ?? []).join('')).toContain('不需要钱、不需要研发排期、不需要等任何人批');
   });
 });
