@@ -25,8 +25,8 @@ describe('1. 课程结构', () => {
     expect(课表.map((c) => c.号)).toEqual([1, 2, 3, 4, 5, 6]);
     for (const c of 课表) expect([c.号, !!c.名 && !!c.一句话]).toEqual([c.号, true]);
   });
-  it('第 1～3 课已讲，4～6 标着没讲（不假装讲过）', () => {
-    expect(课表.filter((c) => c.讲过).map((c) => c.号)).toEqual([1, 2, 3]);
+  it('第 1～4 课已讲，5～6 标着没讲（不假装讲过）', () => {
+    expect(课表.filter((c) => c.讲过).map((c) => c.号)).toEqual([1, 2, 3, 4]);
   });
   it('每一段的型都在九种里', () => {
     for (const b of 全部段) expect([b.型, 合法型.includes(b.型)]).toEqual([b.型, true]);
@@ -189,7 +189,8 @@ describe('4. 走得到（上一批栽过：上线了但没有链接）', () => {
     expect(风控课子菜单[0]).toMatchObject({ 路径: '#/risk/1', id: 'rk-1', 讲过: true });
     expect(风控课子菜单[1]).toMatchObject({ 路径: '#/risk/2', id: 'rk-2', 讲过: true });
     expect(风控课子菜单[2]).toMatchObject({ 路径: '#/risk/3', id: 'rk-3', 讲过: true });
-    expect(风控课子菜单[3].讲过).toBe(false);
+    expect(风控课子菜单[3]).toMatchObject({ 路径: '#/risk/4', id: 'rk-4', 讲过: true });
+    expect(风控课子菜单[4].讲过).toBe(false);
     expect(ADMIN).toContain('id="sub-risk"');
   });
   it('整页挂上了，而且会跟着 page 显示 / 隐藏', () => {
@@ -442,5 +443,127 @@ describe('8. 第 3 课：保证金与强平（2026-12-19 讲）', () => {
     const 钉 = 找('政策定了')!;
     expect(钉.型).toBe('钉');
     expect((钉.文 ?? []).join('')).toContain('没人核对过政策和代码对不对得上');
+  });
+});
+
+describe('9. 第 4 课：客户行为风险（2026-12-22 讲）', () => {
+  const 四课 = 课表[3].段;
+  const 找 = (k: string) => 四课.find((b) => (b.标题 ?? '').includes(k));
+
+  it('开篇把「客户整体是亏的」点破成一个平均数，三类客户分开', () => {
+    const c = (找('这一课讲什么')!.码 ?? []).join('\n');
+    expect(c).toContain('这是一个「平均数」');
+    expect(c).toContain('小赚（运气） → 会还回来');
+    expect(c).toContain('稳定赚       → 永远不还');
+    expect(c).toContain('他的盈利和行情方向无关');
+  });
+
+  it('案例十：99 个客户假设都成立，公司还是亏 7 万；并接回第 1 课那 10 万', () => {
+    const 例 = 找('案例十：')!;
+    expect(例.型).toBe('例');
+    expect((例.码 ?? []).join('')).toContain('公司净                 =  −7 万');
+    const t = (例.文 ?? []).join('');
+    expect(t).toContain('对 99% 的客户完全正确，然后亏钱');
+    expect(t).toContain('可能根本不是行情，是某一个人');
+  });
+
+  it('判据写死成「盈利和行情有没有关系」，两个方向的错都点了出来', () => {
+    const b = 找('判据不是盈亏')!;
+    expect(b.表!.行.length).toBe(2);
+    expect(JSON.stringify(b.表!.行[0])).toContain('赶走正常客户');
+    expect(JSON.stringify(b.表!.行[1])).toContain('每天稳定失血');
+    const 钉 = 找('一个会把钱还回来')!;
+    expect(钉.型).toBe('钉');
+    expect((钉.码 ?? []).join('')).toContain('长期期望 ≈ −点差');
+    expect((钉.文 ?? []).join('')).toContain('盈亏数字看不出这个区别，行为指标能');
+  });
+
+  it('四种行为都在，协同那条点明「单户限额看着没超」', () => {
+    const 行 = 找('四种要认出来的行为')!.表!.行;
+    expect(行.map((r) => r[0])).toEqual(['**延迟套利**', '**毒性流**', '**滥用**', '**协同**']);
+    expect(行[3][2]).toContain('单户限额看着没超');
+  });
+
+  it('案例十一算出延迟套利的量，并点明强平对他无效', () => {
+    const 例 = 找('案例十一')!;
+    const c = (例.码 ?? []).join('\n');
+    expect(c).toContain('80 毫秒');
+    expect(c).toContain('≈ 20 万美元 / 月');
+    const t = (例.文 ?? []).join('');
+    expect(t).toContain('涨跌都能做');
+    expect(t).toContain('第 3 课的强平对他完全无效');
+  });
+
+  it('四个识别指标在，第 3 条点明「没有这个数就抓不出来」且标未查', () => {
+    const b = 找('识别靠数据')!;
+    expect(b.表!.行.length).toBe(4);
+    expect(b.表!.行[2][1]).toContain('下单到行情更新的时间差');
+    const t = (b.文 ?? []).join('');
+    expect(t).toContain('未查');
+    expect(t).toContain('延迟套利基本抓不出来');
+  });
+
+  it('案例十二：R-06 看不见，但 R-01 看得见 —— 数一样、性质不一样', () => {
+    const 例 = 找('案例十二')!;
+    expect((例.码 ?? []).join('')).toContain('R-06 不告警（R-06 只看单账号，证实）');
+    const t = (例.文 ?? []).join('');
+    expect(t).toContain('其实会看见这 10 手');
+    expect(t).toContain('但它不知道这是一个人');
+    expect(t).toContain('净敞口的数一样，风险的性质不一样');
+  });
+
+  it('处置阶梯五档，第 3 档引 R-09、第 5 档只有 Amos 能批', () => {
+    const 行 = 找('处置阶梯')!.表!.行;
+    expect(行.length).toBe(5);
+    expect(行[2][1]).toContain('R-09 下单拦截');
+    expect(行[4][2]).toContain('只有 Amos');
+  });
+
+  it('钉死「阶梯缺第 4 级」：R-15 不做，所以限速和清退之间没有缓冲', () => {
+    const 钉 = 找('缺第 4 级')!;
+    expect(钉.型).toBe('钉');
+    expect((钉.码 ?? []).join('')).toContain('没有缓冲');
+    const t = (钉.文 ?? []).join('');
+    expect(t).toContain('`R-15 A-Book 对冲`标的是**不做**');
+    expect(t).toContain('A/B 混合模型**第二个理由**');
+    expect(t).toContain('线索');
+  });
+
+  it('红线那条要求处置有据可查，并说明这是自证清白的东西', () => {
+    const 钉 = 找('红线')!;
+    expect(钉.型).toBe('钉');
+    const t = (钉.文 ?? []).join('');
+    expect(t).toContain('先看第三节那四个指标，不是看盈亏');
+    expect(t).toContain('哪条指标、什么数、哪一天、谁批的');
+    expect(t).toContain('自证清白');
+  });
+
+  it('新指标给了算式和两档判读，并数清四个数现在一个都没有', () => {
+    const b = 找('新指标')!;
+    const c = (b.码 ?? []).join('\n');
+    expect(c).toContain('盈利客户集中度');
+    expect(c).toContain('< 20%');
+    expect(c).toContain('> 50%');
+    const t = (b.文 ?? []).join('');
+    expect(t).toContain('netting 率');
+    expect(t).toContain('强平成功率');
+    expect(t).toContain('现在一个都没有');
+  });
+
+  it('三道考题在，第 3 题问的是拿什么自证', () => {
+    const t = ((四课.find((b) => b.型 === '考'))!.文 ?? []).join('');
+    expect(t).toContain('在回答「要」或「不要」之前');
+    expect(t).toContain('为什么这仍然是个必须单独处理的问题');
+    expect(t).toContain('你拿什么证明不是');
+  });
+
+  it('还欠的五样单列，IB 那条写明不替他猜；末尾钉条款决定第 3、5 级能不能用', () => {
+    const 行 = (四课.find((b) => b.型 === '待'))!.表!.行;
+    expect(行.length).toBe(5);
+    expect(JSON.stringify(行)).toContain('不替他猜（底线 12）');
+    expect(JSON.stringify(行[0])).toContain('未查到');
+    const 钉 = 找('条款那一项')!;
+    expect((钉.文 ?? []).join('')).toContain('就是**违约**');
+    expect((钉.文 ?? []).join('')).toContain('唯一一件律师的活');
   });
 });
